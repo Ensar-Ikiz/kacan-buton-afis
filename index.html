@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Kaçan Buton</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1219;
+      color: #f4f6fb;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .ust-bar {
+      background: #1a202c;
+      border: 1px solid #2e384d;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ust-bar h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .istatistikler {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      font-weight: 800;
+    }
+
+    .sure-kutu {
+      color: #74b9ff;
+      font-size: 1.1rem;
+    }
+
+    .skor-kutu {
+      color: #f7df1e;
+      font-size: 1.1rem;
+    }
+
+    #oyunAlani {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 400px;
+      background: #141923;
+      border: 1px solid #263042;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    #kacanBtn {
+      position: absolute;
+      left: 24px;
+      top: 24px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #ff3b6b;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      z-index: 4;
+      transition: left 0.25s ease, top 0.25s ease, background-color 0.25s ease;
+    }
+
+    #kacanBtn:disabled {
+      background-color: #3d4659;
+      color: #a8b2c7;
+      cursor: not-allowed;
+    }
+
+    /* Oyun penceresi içinde beliren ve yavaşça kaybolan mesaj */
+    .pencere-mesaj {
+      position: absolute;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(0);
+      max-width: 88%;
+      width: max-content;
+      background: rgba(24, 30, 44, 0.92);
+      border: 1px solid rgba(247, 223, 30, 0.45);
+      border-left: 4px solid #f7df1e;
+      color: #f8fafc;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      text-align: center;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 1;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: opacity 1.1s ease, transform 1.1s ease;
+    }
+
+    .pencere-mesaj.kayboluyor {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-10px);
+    }
+
+    /* Süre bitince açılan küçük skor penceresi */
+    .acilir-arka-plan {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 8, 12, 0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .acilir-arka-plan.acik {
+      display: flex;
+    }
+
+    .acilir-kutu {
+      width: 100%;
+      max-width: 340px;
+      background: #1b2232;
+      border: 1px solid #35415c;
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .acilir-kutu h2 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+
+    .acilir-skor {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #f7df1e;
+      margin: 10px 0;
+    }
+
+    .acilir-yorum {
+      margin: 0 0 20px;
+      font-size: 0.92rem;
+      color: #c2cde2;
+      line-height: 1.45;
+    }
+
+    #yenidenOynaBtn {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 12px;
+      background: #f7df1e;
+      color: #111318;
+      cursor: pointer;
+    }
+
+    #yenidenOynaBtn:hover {
+      background: #ffe733;
+    }
+  </style>
+</head>
+<body>
+  <div class="ust-bar">
+    <h1>JavaScript Kaçan Buton</h1>
+    <div class="istatistikler">
+      <div class="sure-kutu">Süre: <span id="sureDeger">10.0</span>s</div>
+      <div class="skor-kutu">Skor: <span id="skorDeger">0</span></div>
+    </div>
+  </div>
+
+  <div id="oyunAlani">
+    <button id="kacanBtn" type="button">Beni Yakala!</button>
+  </div>
+
+  <div id="acilirPencere" class="acilir-arka-plan" role="dialog" aria-modal="true">
+    <div class="acilir-kutu">
+      <h2>Süre Doldu!</h2>
+      <div class="acilir-skor"><span id="modalSkor">0</span> Yakalama</div>
+      <p id="modalYorum" class="acilir-yorum"></p>
+      <button id="yenidenOynaBtn" type="button">Yeniden Oyna</button>
+    </div>
+  </div>
+
+  <script>
+    const alan = document.getElementById("oyunAlani");
+    const btn = document.getElementById("kacanBtn");
+    const sureDeger = document.getElementById("sureDeger");
+    const skorDeger = document.getElementById("skorDeger");
+    const acilirPencere = document.getElementById("acilirPencere");
+    const modalSkor = document.getElementById("modalSkor");
+    const modalYorum = document.getElementById("modalYorum");
+    const yenidenOynaBtn = document.getElementById("yenidenOynaBtn");
+
+    const SURE_LIMITI = 10;
+    const renkler = ["#ff3b6b", "#00b894", "#6c5ce7", "#ff9f1a", "#0984e3", "#e84393"];
+    const mesajlar = [
+      "Reflekslerin bu kadarcık mı? Şimdi başka köşedeyim!",
+      "İsabet! Ama JavaScript daha yeni başlıyor.",
+      "Tıkladın, yakaladım, yer değiştirdim. Tarayıcı bunu anında yapar.",
+      "Biraz daha hızlı olman lazım, buton hâlâ formda!",
+      "Afişteki QR'ı okuttuğuna değdi mi? Bak hâlâ kaçıyor!",
+      "1995'te 10 günde doğan dil bugün ekranı böyle hareket ettiriyor."
+    ];
+
+    let skor = 0;
+    let baslangicZamani = null;
+    let sayacInterval = null;
+    let bitti = false;
+
+    function mesajlariTemizle() {
+      const mevcutlar = alan.querySelectorAll(".pencere-mesaj");
+      mevcutlar.forEach(function (el) {
+        el.remove();
+      });
+    }
+
+    function pencereMesajiGoster(metin) {
+      mesajlariTemizle();
+
+      const balon = document.createElement("div");
+      balon.className = "pencere-mesaj";
+      balon.textContent = metin;
+      alan.appendChild(balon);
+
+      // 2.4 saniye net görünür kalsın, ardından 1.1 saniyede yavaşça kaybolsun
+      setTimeout(function () {
+        balon.classList.add("kayboluyor");
+      }, 2400);
+
+      setTimeout(function () {
+        if (balon.parentNode) {
+          balon.parentNode.removeChild(balon);
+        }
+      }, 3600);
+    }
+
+    function bitisYorumu(puan) {
+      if (puan === 0) return "Buton sana hiç yüz vermedi.";
+      if (puan < 5) return "Isınma turunda bile buton seni bayağı yordu.";
+      if (puan < 10) return "Güzel hız! Parmaklar JavaScript temposuna yaklaşıyor.";
+      return "Harika refleks! Butonu köşeye sıkıştırdın.";
+    }
+
+    function sureyiBitir() {
+      bitti = true;
+      clearInterval(sayacInterval);
+      sureDeger.textContent = "0.0";
+      btn.disabled = true;
+      btn.textContent = "Süre Doldu!";
+
+      modalSkor.textContent = String(skor);
+      modalYorum.textContent = bitisYorumu(skor);
+      acilirPencere.classList.add("acik");
+    }
+
+    function sureyiGuncelle() {
+      const gecen = (performance.now() - baslangicZamani) / 1000;
+      const kalan = Math.max(0, SURE_LIMITI - gecen);
+      sureDeger.textContent = kalan.toFixed(1);
+
+      if (kalan <= 0) {
+        sureyiBitir();
+      }
+    }
+
+    btn.addEventListener("click", function () {
+      if (bitti) return;
+
+      if (baslangicZamani === null) {
+        baslangicZamani = performance.now();
+        sayacInterval = setInterval(sureyiGuncelle, 100);
+      }
+
+      skor += 1;
+      skorDeger.textContent = String(skor);
+
+      const yeniRenk = renkler[skor % renkler.length];
+      btn.style.backgroundColor = yeniRenk;
+
+      const maxX = Math.max(10, alan.clientWidth - btn.offsetWidth - 10);
+      const maxY = Math.max(10, alan.clientHeight - btn.offsetHeight - 75);
+      const yeniX = Math.floor(Math.random() * maxX);
+      const yeniY = Math.floor(Math.random() * maxY);
+
+      btn.style.left = yeniX + "px";
+      btn.style.top = yeniY + "px";
+
+      const metin = mesajlar[(skor - 1) % mesajlar.length];
+      pencereMesajiGoster(metin);
+    });
+
+    yenidenOynaBtn.addEventListener("click", function () {
+      clearInterval(sayacInterval);
+      mesajlariTemizle();
+      skor = 0;
+      baslangicZamani = null;
+      bitti = false;
+
+      sureDeger.textContent = "10.0";
+      skorDeger.textContent = "0";
+      btn.disabled = false;
+      btn.textContent = "Beni Yakala!";
+      btn.style.backgroundColor = "#ff3b6b";
+      btn.style.left = "24px";
+      btn.style.top = "24px";
+
+      acilirPencere.classList.remove("acik");
+    });
+  </script>
+</body>
+</html>
